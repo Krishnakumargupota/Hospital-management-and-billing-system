@@ -1,4 +1,4 @@
-#include <iostream>
+ #include <iostream>
 #include <vector>
 #include <string>
 #include <fstream>
@@ -6,8 +6,6 @@
 #include <limits>
 
 using namespace std;
-
-// Reads a whole line and converts it to an integer.
 int readInt(string message)
 {
     string input;
@@ -24,8 +22,6 @@ int readInt(string message)
         cout << "Please enter a valid whole number.\n";
     }
 }
-
-// Reads a whole line and converts it to a non-negative decimal number.
 double readAmount(string message)
 {
     string input;
@@ -42,8 +38,6 @@ double readAmount(string message)
         cout << "Please enter a valid amount (zero or more).\n";
     }
 }
-
-// Abstract base class
 class Person
 {
 protected:
@@ -67,12 +61,8 @@ public:
     {
         return id;
     }
-
-    // Makes Person an abstract class.
     virtual void displayDetails() const = 0;
 };
-
-// Doctor class inherits from Person
 class Doctor : public Person
 {
 private:
@@ -155,8 +145,6 @@ public:
         cout << "\n\n";
     }
 };
-
-// Patient class inherits from Person
 class Patient : public Person
 {
 private:
@@ -180,8 +168,6 @@ public:
     {
         return id == searchId;
     }
-
-    // Virtual function: can be overridden by a more specific patient class.
     virtual double calculateMedicalCharge() const
     {
         if (patientType == "Inpatient")
@@ -205,8 +191,6 @@ public:
         cout << "\n\n";
     }
 };
-
-// Appointment connects a patient and a doctor using their IDs.
 class Appointment
 {
 private:
@@ -254,8 +238,6 @@ public:
              << " | Status: " << status << "\n";
     }
 };
-
-// Bill stores costs and prints an itemized invoice.
 class Bill
 {
 private:
@@ -292,8 +274,6 @@ public:
     {
         return getSubtotal() + getTax();
     }
-
-    // Combines the costs of two bills.
     Bill operator+(const Bill& other) const
     {
         return Bill(billId, appointmentId,
@@ -319,8 +299,6 @@ public:
         return output;
     }
 };
-
-// Main class that manages doctors, patients, and appointments.
 class HospitalManager
 {
 private:
