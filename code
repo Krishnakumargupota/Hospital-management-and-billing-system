@@ -1,0 +1,663 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <fstream>
+#include <sstream>
+#include <limits>
+
+using namespace std;
+
+// Reads a whole line and converts it to an integer.
+int readInt(string message)
+{
+    string input;
+    int value;
+    while (true)
+    {
+        cout << message;
+        getline(cin, input);
+
+        stringstream ss(input);
+        if (ss >> value && ss.eof())
+            return value;
+
+        cout << "Please enter a valid whole number.\n";
+    }
+}
+
+// Reads a whole line and converts it to a non-negative decimal number.
+double readAmount(string message)
+{
+    string input;
+    double value;
+    while (true)
+    {
+        cout << message;
+        getline(cin, input);
+
+        stringstream ss(input);
+        if (ss >> value && ss.eof() && value >= 0)
+            return value;
+
+        cout << "Please enter a valid amount (zero or more).\n";
+    }
+}
+
+// Abstract base class
+class Person
+{
+protected:
+    int id;
+    string name;
+    int age;
+    string contactNumber;
+
+public:
+    Person(int personId, string personName, int personAge, string contact)
+    {
+        id = personId;
+        name = personName;
+        age = personAge;
+        contactNumber = contact;
+    }
+
+    virtual ~Person() {}
+
+    int getId() const
+    {
+        return id;
+    }
+
+    // Makes Person an abstract class.
+    virtual void displayDetails() const = 0;
+};
+
+// Doctor class inherits from Person
+class Doctor : public Person
+{
+private:
+    string specialization;
+    double consultationFee;
+    vector<string> availableSlots;
+
+public:
+    Doctor(int doctorId, string doctorName, int doctorAge, string contact,
+           string doctorSpecialization, double fee, vector<string> slots)
+        : Person(doctorId, doctorName, doctorAge, contact)
+    {
+        specialization = doctorSpecialization;
+        consultationFee = fee;
+        availableSlots = slots;
+    }
+
+    bool operator==(int searchId) const
+    {
+        return id == searchId;
+    }
+
+    double getConsultationFee() const
+    {
+        return consultationFee;
+    }
+
+    bool hasSlot(string slot) const
+    {
+        for (int i = 0; i < availableSlots.size(); i++)
+        {
+            if (availableSlots[i] == slot)
+                return true;
+        }
+        return false;
+    }
+
+    bool bookSlot(string slot)
+    {
+        for (int i = 0; i < availableSlots.size(); i++)
+        {
+            if (availableSlots[i] == slot)
+            {
+                availableSlots.erase(availableSlots.begin() + i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void releaseSlot(string slot)
+    {
+        availableSlots.push_back(slot);
+    }
+
+    void displayDetails() const
+    {
+        cout << "Doctor ID: " << id
+             << "\nName: " << name
+             << "\nAge: " << age
+             << "\nContact: " << contactNumber
+             << "\nSpecialization: " << specialization
+             << "\nConsultation fee: Rs. " << consultationFee
+             << "\nAvailable slots: ";
+
+        if (availableSlots.empty())
+        {
+            cout << "None";
+        }
+        else
+        {
+            for (int i = 0; i < availableSlots.size(); i++)
+            {
+                cout << availableSlots[i];
+                if (i < availableSlots.size() - 1)
+                    cout << ", ";
+            }
+        }
+
+        cout << "\n\n";
+    }
+};
+
+// Patient class inherits from Person
+class Patient : public Person
+{
+private:
+    string ailment;
+    string patientType;
+    int admittedDays;
+    double roomChargePerDay;
+
+public:
+    Patient(int patientId, string patientName, int patientAge, string contact,
+            string patientAilment, string type, int days, double roomCharge)
+        : Person(patientId, patientName, patientAge, contact)
+    {
+        ailment = patientAilment;
+        patientType = type;
+        admittedDays = days;
+        roomChargePerDay = roomCharge;
+    }
+
+    bool operator==(int searchId) const
+    {
+        return id == searchId;
+    }
+
+    // Virtual function: can be overridden by a more specific patient class.
+    virtual double calculateMedicalCharge() const
+    {
+        if (patientType == "Inpatient")
+            return admittedDays * roomChargePerDay;
+
+        return 0;
+    }
+
+    void displayDetails() const
+    {
+        cout << "Patient ID: " << id
+             << "\nName: " << name
+             << "\nAge: " << age
+             << "\nContact: " << contactNumber
+             << "\nAilment: " << ailment
+             << "\nPatient type: " << patientType;
+
+        if (patientType == "Inpatient")
+            cout << "\nAdmitted days: " << admittedDays;
+
+        cout << "\n\n";
+    }
+};
+
+// Appointment connects a patient and a doctor using their IDs.
+class Appointment
+{
+private:
+    int appointmentId;
+    int patientId;
+    int doctorId;
+    string date;
+    string timeSlot;
+    string status;
+
+public:
+    Appointment(int appId, int pId, int dId, string appDate, string slot)
+    {
+        appointmentId = appId;
+        patientId = pId;
+        doctorId = dId;
+        date = appDate;
+        timeSlot = slot;
+        status = "Scheduled";
+    }
+
+    int getId() const { return appointmentId; }
+    int getPatientId() const { return patientId; }
+    int getDoctorId() const { return doctorId; }
+    string getTimeSlot() const { return timeSlot; }
+    string getStatus() const { return status; }
+
+    void cancelAppointment()
+    {
+        status = "Cancelled";
+    }
+
+    void markCompleted()
+    {
+        status = "Completed";
+    }
+
+    void display() const
+    {
+        cout << "Appointment ID: " << appointmentId
+             << " | Patient ID: " << patientId
+             << " | Doctor ID: " << doctorId
+             << " | Date: " << date
+             << " | Time: " << timeSlot
+             << " | Status: " << status << "\n";
+    }
+};
+
+// Bill stores costs and prints an itemized invoice.
+class Bill
+{
+private:
+    int billId;
+    int appointmentId;
+    double consultationFee;
+    double roomCharges;
+    double medicineCharges;
+    double taxRate;
+
+public:
+    Bill(int bId, int appId, double consultation, double room,
+         double medicine, double tax)
+    {
+        billId = bId;
+        appointmentId = appId;
+        consultationFee = consultation;
+        roomCharges = room;
+        medicineCharges = medicine;
+        taxRate = tax;
+    }
+
+    double getSubtotal() const
+    {
+        return consultationFee + roomCharges + medicineCharges;
+    }
+
+    double getTax() const
+    {
+        return getSubtotal() * taxRate / 100.0;
+    }
+
+    double getTotal() const
+    {
+        return getSubtotal() + getTax();
+    }
+
+    // Combines the costs of two bills.
+    Bill operator+(const Bill& other) const
+    {
+        return Bill(billId, appointmentId,
+                    consultationFee + other.consultationFee,
+                    roomCharges + other.roomCharges,
+                    medicineCharges + other.medicineCharges,
+                    taxRate);
+    }
+
+    friend ostream& operator<<(ostream& output, const Bill& bill)
+    {
+        output << "\n========== HOSPITAL INVOICE ==========\n"
+               << "Bill ID: " << bill.billId << "\n"
+               << "Appointment ID: " << bill.appointmentId << "\n"
+               << "Consultation fee: Rs. " << bill.consultationFee << "\n"
+               << "Room charges: Rs. " << bill.roomCharges << "\n"
+               << "Medicine charges: Rs. " << bill.medicineCharges << "\n"
+               << "Subtotal: Rs. " << bill.getSubtotal() << "\n"
+               << "Tax (" << bill.taxRate << "%): Rs. " << bill.getTax() << "\n"
+               << "Total: Rs. " << bill.getTotal() << "\n"
+               << "======================================\n";
+
+        return output;
+    }
+};
+
+// Main class that manages doctors, patients, and appointments.
+class HospitalManager
+{
+private:
+    vector<Doctor> doctors;
+    vector<Patient> patients;
+    vector<Appointment> appointments;
+    int nextDoctorId;
+    int nextPatientId;
+    int nextAppointmentId;
+    int nextBillId;
+
+    int findDoctorIndex(int searchId) const
+    {
+        for (int i = 0; i < doctors.size(); i++)
+        {
+            if (doctors[i] == searchId)
+                return i;
+        }
+        return -1;
+    }
+
+    int findPatientIndex(int searchId) const
+    {
+        for (int i = 0; i < patients.size(); i++)
+        {
+            if (patients[i] == searchId)
+                return i;
+        }
+        return -1;
+    }
+
+    int findAppointmentIndex(int searchId) const
+    {
+        for (int i = 0; i < appointments.size(); i++)
+        {
+            if (appointments[i].getId() == searchId)
+                return i;
+        }
+        return -1;
+    }
+
+public:
+    HospitalManager()
+    {
+        nextDoctorId = 1;
+        nextPatientId = 1;
+        nextAppointmentId = 1;
+        nextBillId = 1;
+    }
+
+    void addDoctor()
+    {
+        string name, contact, specialization;
+        int age, slotCount;
+        vector<string> slots;
+
+        cout << "Doctor name: ";
+        getline(cin, name);
+        age = readInt("Age: ");
+        cout << "Contact number: ";
+        getline(cin, contact);
+        cout << "Specialization: ";
+        getline(cin, specialization);
+
+        double fee = readAmount("Consultation fee: Rs. ");
+
+        slotCount = readInt("Number of available slots: ");
+        for (int i = 0; i < slotCount; i++)
+        {
+            string slot;
+            cout << "Enter slot " << i + 1 << " (example: 10:00 AM): ";
+            getline(cin, slot);
+            slots.push_back(slot);
+        }
+
+        doctors.push_back(Doctor(nextDoctorId, name, age, contact,
+                                 specialization, fee, slots));
+
+        cout << "Doctor added. Doctor ID: " << nextDoctorId << "\n";
+        nextDoctorId++;
+    }
+
+    void registerPatient()
+    {
+        string name, contact, ailment, type;
+        int age, choice, days = 0;
+        double roomCharge = 0;
+
+        cout << "Patient name: ";
+        getline(cin, name);
+        age = readInt("Age: ");
+        cout << "Contact number: ";
+        getline(cin, contact);
+        cout << "Ailment/reason for visit: ";
+        getline(cin, ailment);
+
+        cout << "Patient type:\n1. Outpatient\n2. Inpatient\n";
+        choice = readInt("Choose: ");
+
+        if (choice == 2)
+        {
+            type = "Inpatient";
+            days = readInt("Number of admitted days: ");
+            roomCharge = readAmount("Room charge per day: Rs. ");
+        }
+        else
+        {
+            type = "Outpatient";
+        }
+
+        patients.push_back(Patient(nextPatientId, name, age, contact,
+                                   ailment, type, days, roomCharge));
+
+        cout << "Patient registered. Patient ID: " << nextPatientId << "\n";
+        nextPatientId++;
+    }
+
+    void showDoctors() const
+    {
+        if (doctors.empty())
+        {
+            cout << "No doctors have been added.\n";
+            return;
+        }
+
+        for (int i = 0; i < doctors.size(); i++)
+            doctors[i].displayDetails();
+    }
+
+    void showPatients() const
+    {
+        if (patients.empty())
+        {
+            cout << "No patients have been registered.\n";
+            return;
+        }
+
+        for (int i = 0; i < patients.size(); i++)
+            patients[i].displayDetails();
+    }
+
+    void bookAppointment()
+    {
+        int patientId = readInt("Patient ID: ");
+        int doctorId = readInt("Doctor ID: ");
+
+        int patientIndex = findPatientIndex(patientId);
+        int doctorIndex = findDoctorIndex(doctorId);
+
+        if (patientIndex == -1 || doctorIndex == -1)
+        {
+            cout << "Patient or doctor ID was not found.\n";
+            return;
+        }
+
+        string date, slot;
+        cout << "Date (example: 2026-12-15): ";
+        getline(cin, date);
+        cout << "Available time slot: ";
+        getline(cin, slot);
+
+        if (!doctors[doctorIndex].bookSlot(slot))
+        {
+            cout << "That slot is not available.\n";
+            return;
+        }
+
+        appointments.push_back(Appointment(nextAppointmentId, patientId,
+                                           doctorId, date, slot));
+
+        ofstream file("appointments.txt", ios::app);
+        if (file.is_open())
+        {
+            file << "Appointment ID: " << nextAppointmentId
+                 << ", Patient ID: " << patientId
+                 << ", Doctor ID: " << doctorId
+                 << ", Date: " << date
+                 << ", Time: " << slot
+                 << ", Status: Scheduled\n";
+            file.close();
+        }
+
+        cout << "Appointment booked. Appointment ID: "
+             << nextAppointmentId << "\n";
+        nextAppointmentId++;
+    }
+
+    void showAppointments() const
+    {
+        if (appointments.empty())
+        {
+            cout << "No appointments have been booked.\n";
+            return;
+        }
+
+        for (int i = 0; i < appointments.size(); i++)
+            appointments[i].display();
+    }
+
+    void cancelAppointment()
+    {
+        int appointmentId = readInt("Appointment ID to cancel: ");
+        int appointmentIndex = findAppointmentIndex(appointmentId);
+
+        if (appointmentIndex == -1)
+        {
+            cout << "Appointment was not found.\n";
+            return;
+        }
+
+        Appointment& appointment = appointments[appointmentIndex];
+
+        if (appointment.getStatus() != "Scheduled")
+        {
+            cout << "Only scheduled appointments can be cancelled.\n";
+            return;
+        }
+
+        int doctorIndex = findDoctorIndex(appointment.getDoctorId());
+        if (doctorIndex != -1)
+            doctors[doctorIndex].releaseSlot(appointment.getTimeSlot());
+
+        appointment.cancelAppointment();
+        cout << "Appointment cancelled. The time slot is available again.\n";
+    }
+
+    void completeVisitAndCreateBill()
+    {
+        int appointmentId = readInt("Appointment ID to complete: ");
+        int appointmentIndex = findAppointmentIndex(appointmentId);
+
+        if (appointmentIndex == -1)
+        {
+            cout << "Appointment was not found.\n";
+            return;
+        }
+
+        Appointment& appointment = appointments[appointmentIndex];
+
+        if (appointment.getStatus() != "Scheduled")
+        {
+            cout << "This appointment is not scheduled.\n";
+            return;
+        }
+
+        int doctorIndex = findDoctorIndex(appointment.getDoctorId());
+        int patientIndex = findPatientIndex(appointment.getPatientId());
+
+        if (doctorIndex == -1 || patientIndex == -1)
+        {
+            cout << "Could not find the doctor or patient for this appointment.\n";
+            return;
+        }
+
+        double medicine = readAmount("Medicine charges: Rs. ");
+        double consultation = doctors[doctorIndex].getConsultationFee();
+        double room = patients[patientIndex].calculateMedicalCharge();
+
+        appointment.markCompleted();
+
+        Bill bill(nextBillId, appointmentId, consultation, room, medicine, 5.0);
+
+        cout << bill;
+
+        ofstream file("bills.txt", ios::app);
+        if (file.is_open())
+        {
+            file << bill;
+            file.close();
+            cout << "Invoice saved to bills.txt\n";
+        }
+        else
+        {
+            cout << "Could not open bills.txt to save the invoice.\n";
+        }
+
+        nextBillId++;
+    }
+
+    void run()
+    {
+        int choice;
+
+        do
+        {
+            cout << "\n===== HOSPITAL APPOINTMENT AND BILLING =====\n"
+                 << "1. Add doctor\n"
+                 << "2. Register patient\n"
+                 << "3. Show doctors\n"
+                 << "4. Show patients\n"
+                 << "5. Book appointment\n"
+                 << "6. Show appointments\n"
+                 << "7. Cancel appointment\n"
+                 << "8. Complete visit and create bill\n"
+                 << "0. Exit\n";
+
+            choice = readInt("Enter your choice: ");
+
+            switch (choice)
+            {
+            case 1:
+                addDoctor();
+                break;
+            case 2:
+                registerPatient();
+                break;
+            case 3:
+                showDoctors();
+                break;
+            case 4:
+                showPatients();
+                break;
+            case 5:
+                bookAppointment();
+                break;
+            case 6:
+                showAppointments();
+                break;
+            case 7:
+                cancelAppointment();
+                break;
+            case 8:
+                completeVisitAndCreateBill();
+                break;
+            case 0:
+                cout << "Exiting the program.\n";
+                break;
+            default:
+                cout << "Invalid menu choice.\n";
+            }
+        } while (choice != 0);
+    }
+};
+
+int main()
+{
+    HospitalManager hospital;
+    hospital.run();
+    return 0;
+}
